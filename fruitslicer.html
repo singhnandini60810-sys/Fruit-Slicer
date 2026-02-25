@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fruit Slicer</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(to top, #222, #444);
+        font-family: Arial, sans-serif;
+        color: white;
+        text-align: center;
+    }
+
+    canvas {
+        display: block;
+        margin: auto;
+        background: #111;
+    }
+
+    #ui {
+        position: absolute;
+        top: 10px;
+        width: 100%;
+        font-size: 20px;
+    }
+</style>
+</head>
+<body>
+
+<div id="ui">
+    Score: <span id="score">0</span> |
+    Lives: <span id="lives">3</span>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let fruits = [];
+let score = 0;
+let lives = 3;
+let mouse = { x: 0, y: 0 };
+
+class Fruit {
+    constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + 20;
+        this.radius = 25;
+        this.color = "hsl(" + Math.random() * 360 + ", 80%, 50%)";
+        this.speedY = - (8 + Math.random() * 4);
+        this.gravity = 0.2;
+        this.sliced = false;
+    }
+
+    update() {
+        this.speedY += this.gravity;
+        this.y += this.speedY;
+    }
+
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+    }
+}
+
+function spawnFruit() {
+    if (lives > 0) {
+        fruits.push(new Fruit());
+    }
+}
+
+setInterval(spawnFruit, 1000);
+
+canvas.addEventListener("mousemove", function(e) {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+
+    fruits.forEach((fruit, index) => {
+        const dx = mouse.x - fruit.x;
+        const dy = mouse.y - fruit.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < fruit.radius && !fruit.sliced) {
+            fruit.sliced = true;
+            fruits.splice(index, 1);
+            score++;
+            document.getElementById("score").innerText = score;
+        }
+    });
+});
+
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    fruits.forEach((fruit, index) => {
+        fruit.update();
+        fruit.draw();
+
+        if (fruit.y > canvas.height + fruit.radius) {
+            fruits.splice(index, 1);
+            lives--;
+            document.getElementById("lives").innerText = lives;
+
+            if (lives <= 0) {
+                alert("Game Over! Final Score: " + score);
+                location.reload();
+            }
+        }
+    });
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
